@@ -4,6 +4,26 @@ import {checkRole} from "../components/checkRoles.jsx";
 import DeleteAuthorButton from "../components/DeleteAuthorButton.jsx";
 import DeleteBookButton from "../components/DeleteBookButton.jsx";
 import ReserveBookButton from "../components/ReserveBookButton.jsx";
+import DownloadJson from "../components/DownloadData.jsx";
+import DownloadData from "../components/DownloadData.jsx";
+async function handleImport(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const content = await file.text();
+    const type = file.name.endsWith(".xml") ? "application/xml" : "application/json";
+
+    fetch("http://localhost:8080/api/books/import", {
+        method: "POST",
+        headers: { "Content-Type": type },
+        body: content
+    })
+        .then(res => res.text())
+        .then(alert)
+        .catch(console.error);
+};
+
+
 
 const BooksIndex = () => {
     const [books, setBooks] = useState([]);
@@ -41,7 +61,7 @@ const BooksIndex = () => {
             }
         };
 
-            fetchLoans();
+        fetchLoans();
         const checkUserRole= async()=>{
             const role=await checkRole();
             setUserRole(role);
@@ -53,8 +73,11 @@ const BooksIndex = () => {
         <>
             <h1>Lista książek</h1>
             {userRole==="admin"  && (
-                <Link to={`/books/create`} className="btn btn-primary">Dodaj książkę</Link>
-
+                <>
+                    <Link to={`/books/create`} className="btn btn-primary">Dodaj książkę</Link>
+                    <input type="file" accept=".json,.xml" onChange={handleImport} />
+                    <DownloadData/>
+                </>
             )}
             <table className="table table-striped">
                 <thead>
@@ -79,7 +102,7 @@ const BooksIndex = () => {
                             {userRole==="client" && !reservedIsbns.includes(book.isbn)&& (
                                 <ReserveBookButton
                                     isbn={book.isbn}
-                                    />
+                                />
                             )}
                             {userRole==="admin"  && (
                                 <DeleteBookButton
@@ -92,8 +115,8 @@ const BooksIndex = () => {
                                 />
                             )}
                         </td>
-                        </tr>
-                    ))}
+                    </tr>
+                ))}
                 </tbody>
             </table>
         </>
